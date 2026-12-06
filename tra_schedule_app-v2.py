@@ -16,6 +16,7 @@ HEADERS = {
 station_dict = {}
 current_results = []
 
+
 # ==========================================
 # 爬蟲與資料處理函式
 # ==========================================
@@ -46,7 +47,9 @@ def fetch_stations_and_csrf():
         return {}, ""
 
 
-def query_train_schedule(start_code, end_code, ride_date, start_time, end_time, filter_mode):
+def query_train_schedule(
+    start_code, end_code, ride_date, start_time, end_time, filter_mode
+):
     """發送 POST 請求查詢台鐵時刻表，並依據車種條件過濾回傳二維串列"""
     # 每次查詢前先刷新一次頁面確保 _csrf 與 Session Cookie 有效
     _, csrf_token = fetch_stations_and_csrf()
@@ -124,7 +127,7 @@ def on_export_csv():
         defaultextension=".csv",
         filetypes=[("CSV 檔案", "*.csv")],
         initialfile=f"台鐵時刻表_{start_var.get()}到{end_var.get()}_{date_var.get().replace('/', '')}.csv",
-        title="儲存查詢結果"
+        title="儲存查詢結果",
     )
     if not file_path:
         return
@@ -132,9 +135,14 @@ def on_export_csv():
     try:
         with open(file_path, mode="w", newline="", encoding="utf-8-sig") as f:
             writer = csv.writer(f)
-            writer.writerow(["車種 / 車次", "出發時間", "抵達時間", "行駛時間", "全票票價", "備註"])
+            writer.writerow(
+                ["車種 / 車次", "出發時間", "抵達時間", "行駛時間", "全票票價", "備註"]
+            )
             writer.writerows(current_results)
-        messagebox.showinfo("匯出成功", f"已成功匯出 {len(current_results)} 筆班次資料！\n儲存路徑：{file_path}")
+        messagebox.showinfo(
+            "匯出成功",
+            f"已成功匯出 {len(current_results)} 筆班次資料！\n儲存路徑：{file_path}",
+        )
     except Exception as e:
         messagebox.showerror("匯出失敗", f"寫入檔案時發生錯誤：{e}")
 
@@ -165,7 +173,9 @@ def update_tree_results(rows, err_msg=None):
             tag = "expressrow"
         tree.insert("", "end", values=row, tags=(tag,))
 
-    status_var.set(f"✅ 查詢完成！共找到 {len(rows)} 班列車（{start_var.get()} ➔ {end_var.get()}｜{train_type_var.get()}）")
+    status_var.set(
+        f"✅ 查詢完成！共找到 {len(rows)} 班列車（{start_var.get()} ➔ {end_var.get()}｜{train_type_var.get()}）"
+    )
 
 
 def on_search_click():
@@ -185,7 +195,7 @@ def on_search_click():
 
     type_map = {
         "全部車種 (ALL)": "ALL",
-        "對號列車 (自強/莒光)": "RESERVED",
+        "對號列車 (自強/莒光/普悠瑪/太魯閣)": "RESERVED",
         "非對號列車 (區間/區間快)": "NON_RESERVED",
     }
     filter_mode = type_map.get(train_type_var.get(), "ALL")
@@ -201,7 +211,7 @@ def on_search_click():
                 ride_date,
                 s_time,
                 e_time,
-                filter_mode
+                filter_mode,
             )
             root.after(0, lambda: update_tree_results(rows, None))
         except Exception as exc:
@@ -216,6 +226,7 @@ def init_stations_async():
 
     def worker():
         stations, _ = fetch_stations_and_csrf()
+
         def apply_stations():
             global station_dict
             if stations:
@@ -231,14 +242,24 @@ def init_stations_async():
                     end_var.set("彰化")
                 else:
                     end_var.set(names[-1])
-                status_var.set(f"✅ 已載入 {len(names)} 個常用車站，請選擇條件後點擊查詢。")
+                status_var.set(
+                    f"✅ 已載入 {len(names)} 個常用車站，請選擇條件後點擊查詢。"
+                )
             else:
                 # 備用預設站點，避免離線時無法操作
                 station_dict = {
-                    "臺北": "1000-臺北", "板橋": "1020-板橋", "桃園": "1080-桃園",
-                    "中壢": "1100-中壢", "新竹": "1210-新竹", "臺中": "3300-臺中",
-                    "彰化": "3360-彰化", "嘉義": "4080-嘉義", "臺南": "4220-臺南",
-                    "高雄": "4400-高雄", "花蓮": "7000-花蓮", "臺東": "6000-臺東"
+                    "臺北": "1000-臺北",
+                    "板橋": "1020-板橋",
+                    "桃園": "1080-桃園",
+                    "中壢": "1100-中壢",
+                    "新竹": "1210-新竹",
+                    "臺中": "3300-臺中",
+                    "彰化": "3360-彰化",
+                    "嘉義": "4080-嘉義",
+                    "臺南": "4220-臺南",
+                    "高雄": "4400-高雄",
+                    "花蓮": "7000-花蓮",
+                    "臺東": "6000-臺東",
                 }
                 names = list(station_dict.keys())
                 start_cb["values"] = names
@@ -262,19 +283,25 @@ root.minsize(860, 580)
 root.configure(bg="#F0F4F8")  # 清爽淺藍灰背景
 
 # 色彩定義
-COLOR_PRIMARY = "#0066CC"      # 活力台鐵藍
-COLOR_ACCENT = "#FF7A00"       # 亮橘點綴色
-COLOR_SUCCESS = "#10B981"      # 翡翠綠（匯出按鈕）
-COLOR_BG = "#F0F4F8"           # 主背景
-COLOR_CARD = "#FFFFFF"         # 卡片純白背景
-COLOR_TEXT_DARK = "#1E293B"    # 深石板灰文字
+COLOR_PRIMARY = "#0066CC"  # 活力台鐵藍
+COLOR_ACCENT = "#FF7A00"  # 亮橘點綴色
+COLOR_SUCCESS = "#10B981"  # 翡翠綠（匯出按鈕）
+COLOR_BG = "#F0F4F8"  # 主背景
+COLOR_CARD = "#FFFFFF"  # 卡片純白背景
+COLOR_TEXT_DARK = "#1E293B"  # 深石板灰文字
 COLOR_BORDER = "#CBD5E1"
 
 # ttk 現代化樣式設定
 style = ttk.Style()
 style.theme_use("clam")
 
-style.configure("TCombobox", fieldbackground="#FFFFFF", background="#E2E8F0", padding=6, font=("Microsoft JhengHei UI", 10))
+style.configure(
+    "TCombobox",
+    fieldbackground="#FFFFFF",
+    background="#E2E8F0",
+    padding=6,
+    font=("Microsoft JhengHei UI", 10),
+)
 style.configure(
     "Modern.Treeview",
     background="#FFFFFF",
@@ -282,7 +309,7 @@ style.configure(
     rowheight=34,
     fieldbackground="#FFFFFF",
     borderwidth=0,
-    font=("Microsoft JhengHei UI", 10)
+    font=("Microsoft JhengHei UI", 10),
 )
 style.configure(
     "Modern.Treeview.Heading",
@@ -290,10 +317,14 @@ style.configure(
     foreground="#FFFFFF",
     relief="flat",
     padding=(8, 8),
-    font=("Microsoft JhengHei UI", 10, "bold")
+    font=("Microsoft JhengHei UI", 10, "bold"),
 )
 style.map("Modern.Treeview.Heading", background=[("active", "#2563EB")])
-style.map("Modern.Treeview", background=[("selected", "#DBEAFE")], foreground=[("selected", "#1E3A8A")])
+style.map(
+    "Modern.Treeview",
+    background=[("selected", "#DBEAFE")],
+    foreground=[("selected", "#1E3A8A")],
+)
 
 # 1. 頂部彩色橫幅 (Header Banner)
 header_frame = tk.Frame(root, bg=COLOR_PRIMARY, height=72)
@@ -308,7 +339,7 @@ tk.Label(
     text="🚄 台鐵列車時刻表查詢系統",
     font=("Microsoft JhengHei UI", 17, "bold"),
     bg=COLOR_PRIMARY,
-    fg="#FFFFFF"
+    fg="#FFFFFF",
 ).pack(anchor="w")
 
 tk.Label(
@@ -316,7 +347,7 @@ tk.Label(
     text="即時連線台鐵官網 API • 動態驗證 • 一鍵匯出 CSV 報表",
     font=("Microsoft JhengHei UI", 9),
     bg=COLOR_PRIMARY,
-    fg="#BAE6FD"
+    fg="#BAE6FD",
 ).pack(anchor="w")
 
 # 2. 查詢條件白色卡片區塊 (Filter Card)
@@ -329,7 +360,7 @@ card_frame = tk.Frame(
     highlightbackground=COLOR_BORDER,
     highlightthickness=1,
     padx=20,
-    pady=16
+    pady=16,
 )
 card_frame.pack(fill="x")
 
@@ -348,7 +379,13 @@ row1.pack(fill="x", pady=(0, 12))
 # 起點站
 col_start = tk.Frame(row1, bg=COLOR_CARD)
 col_start.pack(side="left", padx=(0, 10))
-tk.Label(col_start, text="📍 出發站", font=("Microsoft JhengHei UI", 9, "bold"), bg=COLOR_CARD, fg=COLOR_PRIMARY).pack(anchor="w", pady=(0, 4))
+tk.Label(
+    col_start,
+    text="📍 出發站",
+    font=("Microsoft JhengHei UI", 9, "bold"),
+    bg=COLOR_CARD,
+    fg=COLOR_PRIMARY,
+).pack(anchor="w", pady=(0, 4))
 start_cb = ttk.Combobox(col_start, textvariable=start_var, width=14, state="readonly")
 start_cb.pack()
 
@@ -367,21 +404,33 @@ swap_btn = tk.Button(
     relief="flat",
     padx=10,
     pady=5,
-    cursor="hand2"
+    cursor="hand2",
 )
 swap_btn.pack()
 
 # 終點站
 col_end = tk.Frame(row1, bg=COLOR_CARD)
 col_end.pack(side="left", padx=(10, 22))
-tk.Label(col_end, text="🏁 抵達站", font=("Microsoft JhengHei UI", 9, "bold"), bg=COLOR_CARD, fg=COLOR_ACCENT).pack(anchor="w", pady=(0, 4))
+tk.Label(
+    col_end,
+    text="🏁 抵達站",
+    font=("Microsoft JhengHei UI", 9, "bold"),
+    bg=COLOR_CARD,
+    fg=COLOR_ACCENT,
+).pack(anchor="w", pady=(0, 4))
 end_cb = ttk.Combobox(col_end, textvariable=end_var, width=14, state="readonly")
 end_cb.pack()
 
 # 乘車日期
 col_date = tk.Frame(row1, bg=COLOR_CARD)
 col_date.pack(side="left", padx=(0, 22))
-tk.Label(col_date, text="📅 乘車日期 (YYYY/MM/DD)", font=("Microsoft JhengHei UI", 9, "bold"), bg=COLOR_CARD, fg=COLOR_TEXT_DARK).pack(anchor="w", pady=(0, 4))
+tk.Label(
+    col_date,
+    text="📅 乘車日期 (YYYY/MM/DD)",
+    font=("Microsoft JhengHei UI", 9, "bold"),
+    bg=COLOR_CARD,
+    fg=COLOR_TEXT_DARK,
+).pack(anchor="w", pady=(0, 4))
 date_entry = tk.Entry(
     col_date,
     textvariable=date_var,
@@ -390,20 +439,30 @@ date_entry = tk.Entry(
     relief="solid",
     bd=1,
     highlightthickness=1,
-    highlightcolor=COLOR_PRIMARY
+    highlightcolor=COLOR_PRIMARY,
 )
 date_entry.pack(ipady=5)
 
 # 車種篩選
 col_type = tk.Frame(row1, bg=COLOR_CARD)
 col_type.pack(side="left")
-tk.Label(col_type, text="🚆 車種篩選", font=("Microsoft JhengHei UI", 9, "bold"), bg=COLOR_CARD, fg=COLOR_TEXT_DARK).pack(anchor="w", pady=(0, 4))
+tk.Label(
+    col_type,
+    text="🚆 車種篩選",
+    font=("Microsoft JhengHei UI", 9, "bold"),
+    bg=COLOR_CARD,
+    fg=COLOR_TEXT_DARK,
+).pack(anchor="w", pady=(0, 4))
 type_cb = ttk.Combobox(
     col_type,
     textvariable=train_type_var,
-    values=["全部車種 (ALL)", "對號列車 (自強/莒光/普悠瑪/太魯閣)", "非對號列車 (區間/區間快)"],
+    values=[
+        "全部車種 (ALL)",
+        "對號列車 (自強/莒光/普悠瑪/太魯閣)",
+        "非對號列車 (區間/區間快)",
+    ],
     width=30,
-    state="readonly"
+    state="readonly",
 )
 type_cb.pack()
 
@@ -415,14 +474,30 @@ time_options = [f"{h:02d}:00" for h in range(24)] + ["23:59"]
 
 col_stime = tk.Frame(row2, bg=COLOR_CARD)
 col_stime.pack(side="left", padx=(0, 16))
-tk.Label(col_stime, text="⏰ 起始時間", font=("Microsoft JhengHei UI", 9, "bold"), bg=COLOR_CARD, fg=COLOR_TEXT_DARK).pack(anchor="w", pady=(0, 4))
-stime_cb = ttk.Combobox(col_stime, textvariable=start_time_var, values=time_options, width=12)
+tk.Label(
+    col_stime,
+    text="⏰ 起始時間",
+    font=("Microsoft JhengHei UI", 9, "bold"),
+    bg=COLOR_CARD,
+    fg=COLOR_TEXT_DARK,
+).pack(anchor="w", pady=(0, 4))
+stime_cb = ttk.Combobox(
+    col_stime, textvariable=start_time_var, values=time_options, width=12
+)
 stime_cb.pack()
 
 col_etime = tk.Frame(row2, bg=COLOR_CARD)
 col_etime.pack(side="left", padx=(0, 24))
-tk.Label(col_etime, text="⏱️ 結束時間", font=("Microsoft JhengHei UI", 9, "bold"), bg=COLOR_CARD, fg=COLOR_TEXT_DARK).pack(anchor="w", pady=(0, 4))
-etime_cb = ttk.Combobox(col_etime, textvariable=end_time_var, values=time_options, width=12)
+tk.Label(
+    col_etime,
+    text="⏱️ 結束時間",
+    font=("Microsoft JhengHei UI", 9, "bold"),
+    bg=COLOR_CARD,
+    fg=COLOR_TEXT_DARK,
+).pack(anchor="w", pady=(0, 4))
+etime_cb = ttk.Combobox(
+    col_etime, textvariable=end_time_var, values=time_options, width=12
+)
 etime_cb.pack()
 
 # 右側操作按鈕群
@@ -441,7 +516,7 @@ export_btn = tk.Button(
     relief="flat",
     padx=16,
     pady=7,
-    cursor="hand2"
+    cursor="hand2",
 )
 export_btn.pack(side="right", padx=(10, 0))
 
@@ -457,7 +532,7 @@ search_btn = tk.Button(
     relief="flat",
     padx=20,
     pady=7,
-    cursor="hand2"
+    cursor="hand2",
 )
 search_btn.pack(side="right")
 
@@ -466,15 +541,14 @@ table_outer = tk.Frame(root, bg=COLOR_BG)
 table_outer.pack(fill="both", expand=True, padx=24, pady=(0, 12))
 
 table_card = tk.Frame(
-    table_outer,
-    bg=COLOR_CARD,
-    highlightbackground=COLOR_BORDER,
-    highlightthickness=1
+    table_outer, bg=COLOR_CARD, highlightbackground=COLOR_BORDER, highlightthickness=1
 )
 table_card.pack(fill="both", expand=True)
 
 columns = ("train", "dep", "arr", "duration", "price", "note")
-tree = ttk.Treeview(table_card, columns=columns, show="headings", style="Modern.Treeview")
+tree = ttk.Treeview(
+    table_card, columns=columns, show="headings", style="Modern.Treeview"
+)
 
 tree.heading("train", text="車種 / 車次")
 tree.heading("dep", text="出發時間")
@@ -493,7 +567,9 @@ tree.column("note", width=100, anchor="w")
 # 斑馬紋與亮點列車顏色標籤
 tree.tag_configure("evenrow", background="#FFFFFF")
 tree.tag_configure("oddrow", background="#F8FAFC")
-tree.tag_configure("expressrow", background="#FFF7ED", foreground="#9A3412")  # 普悠瑪/太魯閣/3000 暖橘淡底強調
+tree.tag_configure(
+    "expressrow", background="#FFF7ED", foreground="#9A3412"
+)  # 普悠瑪/太魯閣/3000 暖橘淡底強調
 
 scrollbar_y = ttk.Scrollbar(table_card, orient="vertical", command=tree.yview)
 tree.configure(yscrollcommand=scrollbar_y.set)
@@ -513,7 +589,7 @@ tk.Label(
     font=("Microsoft JhengHei UI", 9),
     bg="#E2E8F0",
     fg=COLOR_TEXT_DARK,
-    anchor="w"
+    anchor="w",
 ).pack(side="left", padx=24, fill="y")
 
 # 啟動背景載入站點並進入主迴圈
